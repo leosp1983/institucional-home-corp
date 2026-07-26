@@ -1,0 +1,17 @@
+- name: Deletando o backup da última publicação 
+  ansible.windows.win_file:
+    path: 'E:\Sites\rollback'
+    state: absent
+
+- name: Criando folder para rollback dessa publicação
+  ansible.windows.win_shell: |
+    New-Item -ItemType Directory -Path "E:\Sites\rollback .\$((Get-Date).ToString('yyyy-MM-dd'))"
+
+- ansible.windows.win_shell: dir E:\Sites\rollback -Name
+  register: folder
+
+- name: Realizand o backup do E:\Sites\Estatico\ para rollback
+  community.windows.win_robocopy:
+    src: 'E:\Sites\Estatico\'
+    dest: 'E:\Sites\rollback\{{folder.stdout_lines[0]}}\'
+    recurse: yes

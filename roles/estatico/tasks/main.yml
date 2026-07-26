@@ -1,0 +1,32 @@
+- ansible.windows.win_shell: remove-item E:\Sites\pacote\* -Force -Recurse
+
+- name: Parando o IIS  para iniciar a publicação
+  community.windows.win_iis_website:
+    name: Institucional
+    state: stopped
+    
+- name: Fazendo download do site institucional
+  ansible.windows.win_get_url:
+    url: "{{urlestatico}}"
+    dest: E:\Sites\pacote
+
+- name: Desbloqueando o arquivo 
+  ansible.windows.win_shell: get-childitem "E:\Sites\pacote" | unblock-file
+
+- ansible.windows.win_shell: dir E:\Sites\pacote -Name
+  register: zip
+
+- name: Publicando site institucional
+  ansible.windows.win_shell: |
+    Expand-Archive -Path "{{zip.stdout_lines[0]}}" -DestinationPath E:\Sites\Estatico -Force
+  args:
+    chdir: E:\Sites\pacote
+
+- name: Iniciando o IIS
+  community.windows.win_iis_website:
+    name: Institucional
+    state: started
+  register: state
+
+- ansible.builtin.debug:
+    var: state.site

@@ -1,0 +1,26 @@
+- name: Parando o IIS  para iniciar o rollback
+  community.windows.win_iis_website:
+    name: Institucional
+    state: stopped
+
+- name: deletando a publicação com falha
+  ansible.windows.win_shell: remove-item E:\Sites\Estatico\* -Force -Recurse
+  ignore_errors: true
+
+- ansible.windows.win_shell: dir E:\Sites\rollback -Name
+  register: folder
+
+- name: Realizando o rollback
+  community.windows.win_robocopy:
+    src: 'E:\Sites\rollback\{{folder.stdout_lines[0]}}'
+    dest: 'E:\Sites\Estatico'
+    recurse: yes
+
+- name: Iniciando o IIS
+  community.windows.win_iis_website:
+    name: Institucional
+    state: started
+  register: state
+
+- ansible.builtin.debug:
+    var: state.site
